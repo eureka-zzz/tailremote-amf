@@ -40,10 +40,10 @@ enum AMF_MEMORY_TYPE : int {
 };
 
 enum AMF_DX_VERSION : int {
-    AMF_DX9 = 900,
-    AMF_DX9_EX = 910,
-    AMF_DX11_0 = 1100,
-    AMF_DX11_1 = 1110,
+    AMF_DX9 = 90,
+    AMF_DX9_EX = 91,
+    AMF_DX11_0 = 110,
+    AMF_DX11_1 = 111,
 };
 
 enum AMF_SURFACE_FORMAT : int {
