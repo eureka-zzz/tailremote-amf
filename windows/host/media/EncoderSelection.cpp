@@ -120,9 +120,15 @@ std::unique_ptr<Encoder> selectEncoder(ID3D11Texture2D* sample, UINT vendor, Vid
         }
         ranked.push_back({std::move(c), metrics});
     };
+    bool captureMfHealthy = false;
     for (auto& name : encoders(vendor, codec)) {
+        if (name == "h264_amf" && captureMfHealthy) continue;
+        const size_t before = ranked.size();
         tryCandidate({name, name, source}, true);
         if (ready) return ready;
+        if (name == "h264_mf" && ranked.size() > before && isEncoderHealthy(ranked.back().metrics, fps)) {
+            captureMfHealthy = true;
+        }
     }
     std::vector<EncoderMetrics> captureMetrics;
     captureMetrics.reserve(ranked.size());
@@ -144,9 +150,15 @@ std::unique_ptr<Encoder> selectEncoder(ID3D11Texture2D* sample, UINT vendor, Vid
                 continue;
             ComPtr<ID3D10Multithread> guard;
             if (SUCCEEDED(device.As(&guard))) guard->SetMultithreadProtected(TRUE);
+            bool gpuMfHealthy = false;
             for (auto& name : encoders(d.VendorId, codec)) {
+                if (name == "h264_amf" && gpuMfHealthy) continue;
+                const size_t before = ranked.size();
                 tryCandidate({name, name + " (GPU " + std::to_string(i) + ")", device}, false);
                 if (ready) return ready;
+                if (name == "h264_mf" && ranked.size() > before && isEncoderHealthy(ranked.back().metrics, fps)) {
+                    gpuMfHealthy = true;
+                }
             }
         }
     }
@@ -229,7 +241,9 @@ std::unique_ptr<Encoder> selectNv12Encoder(int width, int height, VideoCodec cod
                 continue;
             ComPtr<ID3D10Multithread> guard;
             if (SUCCEEDED(device.As(&guard))) guard->SetMultithreadProtected(TRUE);
+            bool gpuMfHealthy = false;
             for (auto& name : encoders(d.VendorId, codec)) {
+                if (name == "h264_amf" && gpuMfHealthy) continue;
                 Candidate c{name, name + " (GPU " + std::to_string(i) + ")", device};
                 if (std::find(failed.begin(), failed.end(), c.label) != failed.end()) continue;
                 std::string candErr;
@@ -249,6 +263,9 @@ std::unique_ptr<Encoder> selectNv12Encoder(int width, int height, VideoCodec cod
                 if (!measure(*encoder, nullptr, probeNv12.data(), fps, false, metrics, &candErr)) {
                     std::fprintf(stderr, "%s: %s\n", c.label.c_str(), candErr.c_str());
                     continue;
+                }
+                if (name == "h264_mf" && isEncoderHealthy(metrics, fps)) {
+                    gpuMfHealthy = true;
                 }
                 ranked.push_back({std::move(c), metrics});
             }

@@ -1,4 +1,5 @@
 #include "Encoder.h"
+#include "AmfEncoder.h"
 #include <codecapi.h>
 #include <d3d11.h>
 #include <mfapi.h>
@@ -154,6 +155,7 @@ void Encoder::onAsyncEvent(const std::shared_ptr<AsyncState>& st, IMFAsyncCallba
 }
 
 bool Encoder::waitPending(unsigned timeoutMs, std::string* err) {
+    if (amf_) return amf_->waitPending(timeoutMs, err);
     if (!async_) return true;
     std::unique_lock lk(st_->stateMutex);
     const bool done = st_->stateCv.wait_for(lk, std::chrono::milliseconds(timeoutMs), [&] {
@@ -172,6 +174,7 @@ bool Encoder::waitPending(unsigned timeoutMs, std::string* err) {
 }
 
 bool Encoder::drain(unsigned timeoutMs, std::string* err) {
+    if (amf_) return amf_->drain(timeoutMs, err);
     if (!st_->mft) return true;
     if (async_) {
         {
@@ -371,6 +374,7 @@ bool Encoder::acquireSoftwareInput(DWORD nv12Size, ComPtr<IMFSample>& sample,
 
 bool Encoder::encode(ID3D11Texture2D* texture, int64_t pts, bool key,
                      std::string* err, bool isStaticSettle) {
+    if (amf_) return amf_->encode(texture, pts, key, err, isStaticSettle);
     ComPtr<IMFSample> sample;
     ComPtr<IMFMediaBuffer> buffer;
 
@@ -497,6 +501,7 @@ bool Encoder::uploadNv12ToTexture(ID3D11Texture2D* dstTex, const uint8_t* srcDat
 
 bool Encoder::encodeNv12(const uint8_t* nv12, int64_t pts, bool key,
                          std::string* err, bool isStaticSettle) {
+    if (amf_) return amf_->encodeNv12(nv12, pts, key, err, isStaticSettle);
     if (!nv12) {
         if (err) *err = "Missing NV12 frame";
         return false;

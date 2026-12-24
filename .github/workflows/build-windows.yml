@@ -2,8 +2,6 @@ name: Build Windows (Unsigned)
 
 on:
   push:
-    branches:
-      - main
     paths:
       - 'windows/**'
       - 'tailrtc/**'

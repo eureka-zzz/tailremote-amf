@@ -22,6 +22,7 @@ struct IMFDXGIDeviceManager;
 struct ICodecAPI;
 
 namespace tv {
+class AmfEncoder;
 enum class VideoCodec { H264, H265 };
 
 struct EncodedPacket {
@@ -111,6 +112,7 @@ private:
     void applyBitrate(int bitrate);
 
     std::shared_ptr<AsyncState> st_;
+    std::unique_ptr<AmfEncoder> amf_;
     ComPtr<IMFAsyncCallback> eventCallback_;
     ComPtr<ICodecAPI> codecApi_;
     ComPtr<ID3D11Device> encodeDevice_;
